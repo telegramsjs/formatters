@@ -35,14 +35,14 @@ pnpm add @telegram.ts/formatters
 ```
 
 
-Deno ([JSR](https://jsr.io/@telegramsjs/formatters)):
+Deno ([JSR](https://jsr.io/@telegramts/formatters)):
 
 ```bash
-deno add jsr:@telegramsjs/formatters
+deno add jsr:@telegramts/formatters
 ```
 
 ```ts
-import { html, markdownv2 } from "jsr:@telegramsjs/formatters";
+import { html, markdownv2 } from "jsr:@telegramts/formatters";
 ```
 
 ## 🚀 Quick Start
