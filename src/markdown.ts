@@ -1,4 +1,6 @@
-import { escapeMarkdown } from "./utils";
+import type { LanguageCode } from "@telegram.ts/types";
+import { formatEntity } from "./format";
+import { combine, type CodeLanguage } from "./utils";
 
 /**
  * Markdown (legacy) formatting functions for Telegram messages
@@ -7,84 +9,66 @@ import { escapeMarkdown } from "./utils";
  */
 
 /**
- * Format text as bold
- * @param text - Text to format
- * @returns Formatted text
+ * Bold text
  * @example
  * bold("Hello") // "*Hello*"
  */
 function bold(text: string): string {
-  return `*${escapeMarkdown(text)}*`;
+  return formatEntity("Markdown", text, { type: "bold" });
 }
 
 /**
- * Format text as italic
- * @param text - Text to format
- * @returns Formatted text
+ * Italic text
  * @example
  * italic("Hello") // "_Hello_"
  */
 function italic(text: string): string {
-  return `_${escapeMarkdown(text)}_`;
+  return formatEntity("Markdown", text, { type: "italic" });
 }
 
 /**
- * Create inline URL
- * @param text - Link text
- * @param url - URL
- * @returns Formatted link
+ * Link
  * @example
  * inlineURL("Google", "https://google.com") // "[Google](https://google.com)"
  */
 function inlineURL(text: string, url: string): string {
-  return `[${escapeMarkdown(text)}](${url})`;
+  return formatEntity("Markdown", text, { type: "text_link", url });
 }
 
 /**
- * Create inline mention
- * @param text - Mention text
- * @param userId - User ID
- * @returns Formatted mention
+ * Mention of a user by ID
  * @example
  * inlineMention("John", 123456789) // "[John](tg://user?id=123456789)"
  */
 function inlineMention(text: string, userId: number): string {
-  return `[${escapeMarkdown(text)}](tg://user?id=${userId})`;
+  return formatEntity("Markdown", text, {
+    type: "text_link",
+    url: `tg://user?id=${userId}`,
+  });
 }
 
 /**
- * Create inline code
- * @param text - Code text
- * @returns Formatted code
+ * Inline code
  * @example
  * inlineCode("const x = 1") // "`const x = 1`"
  */
 function inlineCode(text: string): string {
-  return `\`${text}\``;
+  return formatEntity("Markdown", text, { type: "code" });
 }
 
 /**
- * Create code block
- * @param text - Code text
- * @param language - Programming language (not supported in legacy Markdown)
- * @returns Formatted code block
+ * Code block with optional syntax highlighting
  * @example
- * codeBlock("const x = 1") // "```const x = 1```"
+ * codeBlock("const x = 1", "js") // "```js\nconst x = 1\n```"
  */
-function codeBlock(text: string, language: string = ""): string {
-  return `\`\`\`${language}${text}\`\`\``;
-}
-
-/**
- * Combine multiple formatted strings
- * @param parts - Array of formatted strings
- * @param separator - Separator between parts
- * @returns Combined string
- * @example
- * combine([bold("Hello"), italic("World")], " ") // "*Hello* _World_"
- */
-function combine(parts: string[], separator: string = ""): string {
-  return parts.join(separator);
+function codeBlock(text: string, language?: CodeLanguage): string {
+  return formatEntity(
+    "Markdown",
+    text,
+    language
+      ? { type: "pre", language: language as LanguageCode }
+      : { type: "pre" },
+  );
 }
 
 export {

@@ -1,4 +1,11 @@
-import { escapeMarkdownV2 } from "./utils";
+import type { LanguageCode } from "@telegram.ts/types";
+import { formatEntity, formatList } from "./format";
+import {
+  combine,
+  type CodeLanguage,
+  type DateTimeFormat,
+  toUnixTime,
+} from "./utils";
 
 /**
  * MarkdownV2 formatting functions for Telegram messages
@@ -6,173 +13,150 @@ import { escapeMarkdownV2 } from "./utils";
  */
 
 /**
- * Format text as bold
- * @param text - Text to format
- * @returns Formatted text
+ * Bold text
  * @example
  * bold("Hello") // "*Hello*"
  */
 function bold(text: string): string {
-  return `*${escapeMarkdownV2(text)}*`;
+  return formatEntity("MarkdownV2", text, { type: "bold" });
 }
 
 /**
- * Format text as italic
- * @param text - Text to format
- * @returns Formatted text
+ * Italic text
  * @example
  * italic("Hello") // "_Hello_"
  */
 function italic(text: string): string {
-  return `_${escapeMarkdownV2(text)}_`;
+  return formatEntity("MarkdownV2", text, { type: "italic" });
 }
 
 /**
- * Format text as underline
- * @param text - Text to format
- * @returns Formatted text
+ * Underlined text
  * @example
  * underline("Hello") // "__Hello__"
  */
 function underline(text: string): string {
-  return `__${escapeMarkdownV2(text)}__`;
+  return formatEntity("MarkdownV2", text, { type: "underline" });
 }
 
 /**
- * Format text as strikethrough
- * @param text - Text to format
- * @returns Formatted text
+ * Strikethrough text
  * @example
  * strikethrough("Hello") // "~Hello~"
  */
 function strikethrough(text: string): string {
-  return `~${escapeMarkdownV2(text)}~`;
+  return formatEntity("MarkdownV2", text, { type: "strikethrough" });
 }
 
 /**
- * Format text as spoiler
- * @param text - Text to format
- * @returns Formatted text
+ * Spoiler
  * @example
  * spoiler("Secret") // "||Secret||"
  */
 function spoiler(text: string): string {
-  return `||${escapeMarkdownV2(text)}||`;
+  return formatEntity("MarkdownV2", text, { type: "spoiler" });
 }
 
 /**
- * Format text as blockquote
- * @param text - Text to format
- * @returns Formatted text
+ * Block quotation
  * @example
  * blockquote("Quote") // ">Quote"
  */
 function blockquote(text: string): string {
-  return `>${escapeMarkdownV2(text)}`;
+  return formatEntity("MarkdownV2", text, { type: "blockquote" });
 }
 
 /**
- * Format text as expandable blockquote
- * @param text - Text to format
- * @returns Formatted text
+ * Block quotation collapsed by default
  * @example
- * expandableBlockquote("Long quote") // "**>Long quote"
+ * expandableBlockquote("Quote") // "**>Quote||"
  */
 function expandableBlockquote(text: string): string {
-  return `**>${escapeMarkdownV2(text)}`;
+  return formatEntity("MarkdownV2", text, { type: "expandable_blockquote" });
 }
 
 /**
- * Create inline URL
- * @param text - Link text
- * @param url - URL
- * @returns Formatted link
+ * Link
  * @example
  * inlineURL("Google", "https://google.com") // "[Google](https://google.com)"
  */
 function inlineURL(text: string, url: string): string {
-  return `[${escapeMarkdownV2(text)}](${escapeMarkdownV2(url)})`;
+  return formatEntity("MarkdownV2", text, { type: "text_link", url });
 }
 
 /**
- * Create inline mention
- * @param text - Mention text
- * @param userId - User ID
- * @returns Formatted mention
+ * Mention of a user by ID
  * @example
  * inlineMention("John", 123456789) // "[John](tg://user?id=123456789)"
  */
 function inlineMention(text: string, userId: number): string {
-  return `[${escapeMarkdownV2(text)}](tg://user?id=${userId})`;
+  return formatEntity("MarkdownV2", text, {
+    type: "text_link",
+    url: `tg://user?id=${userId}`,
+  });
 }
 
 /**
- * Create inline code
- * @param text - Code text
- * @returns Formatted code
+ * Inline code
  * @example
  * inlineCode("const x = 1") // "`const x = 1`"
  */
 function inlineCode(text: string): string {
-  // Code blocks don't need escaping in MarkdownV2
-  return `\`${text}\``;
+  return formatEntity("MarkdownV2", text, { type: "code" });
 }
 
 /**
- * Create code block
- * @param text - Code text
- * @param language - Programming language for syntax highlighting
- * @returns Formatted code block
+ * Code block with optional syntax highlighting
  * @example
- * codeBlock("const x = 1", "javascript") // "```javascript\nconst x = 1\n```"
+ * codeBlock("const x = 1", "js") // "```js\nconst x = 1\n```"
  */
-function codeBlock(text: string, language?: string): string {
-  if (language) {
-    return `\`\`\`${language}\n${text}\n\`\`\``;
-  }
-  return `\`\`\`\n${text}\n\`\`\``;
+function codeBlock(text: string, language?: CodeLanguage): string {
+  return formatEntity(
+    "MarkdownV2",
+    text,
+    language
+      ? { type: "pre", language: language as LanguageCode }
+      : { type: "pre" },
+  );
 }
 
 /**
- * Create inline emoji
- * @param emoji - Emoji character
- * @param emojiId - Custom emoji ID
- * @returns Formatted emoji
+ * Custom emoji; `emoji` is shown where custom emoji are not supported
  * @example
  * inlineEmoji("👍", "5368324170671202286") // "![👍](tg://emoji?id=5368324170671202286)"
  */
 function inlineEmoji(emoji: string, emojiId: string): string {
-  return `![${emoji}](tg://emoji?id=${emojiId})`;
+  return formatEntity("MarkdownV2", emoji, {
+    type: "custom_emoji",
+    custom_emoji_id: emojiId,
+  });
 }
 
 /**
- * Combine multiple formatted strings
- * @param parts - Array of formatted strings
- * @param separator - Separator between parts
- * @returns Combined string
+ * Date and time shown in the user's time zone; `text` is the fallback, `format` e.g. `"wDT"` or `"r"` (relative)
+ * @see https://core.telegram.org/bots/api#date-time-entity-formatting
  * @example
- * combine([bold("Hello"), italic("World")], " ") // "*Hello* _World_"
+ * dateTime("22:45 tomorrow", 1647531900, "wDT") // "![22:45 tomorrow](tg://time?unix=1647531900&format=wDT)"
  */
-function combine(parts: string[], separator: string = ""): string {
-  return parts.join(separator);
+function dateTime(
+  text: string,
+  time: number | Date,
+  format: DateTimeFormat = "",
+): string {
+  return formatEntity("MarkdownV2", text, {
+    type: "date_time",
+    unix_time: toUnixTime(time),
+    date_time_format: format,
+  });
 }
 
 /**
- * Create a list with formatting
- * @param items - Array of items
- * @param ordered - Whether the list is ordered
- * @returns Formatted list
+ * Bulleted or numbered list of already formatted items
  * @example
- * list(["Item 1", "Item 2"]) // "• Item 1\n• Item 2"
  * list(["Item 1", "Item 2"], true) // "1\\. Item 1\n2\\. Item 2"
  */
 function list(items: string[], ordered: boolean = false): string {
-  return items
-    .map((item, index) => {
-      const prefix = ordered ? `${index + 1}\\. ` : "• ";
-      return `${prefix}${item}`;
-    })
-    .join("\n");
+  return formatList("MarkdownV2", items, ordered);
 }
 
 export {
@@ -181,13 +165,14 @@ export {
   underline,
   strikethrough,
   spoiler,
-  codeBlock,
   blockquote,
   expandableBlockquote,
   inlineURL,
   inlineMention,
   inlineCode,
+  codeBlock,
   inlineEmoji,
+  dateTime,
   combine,
   list,
 };

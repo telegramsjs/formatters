@@ -1,4 +1,11 @@
-import { escapeHTML } from "./utils";
+import type { LanguageCode } from "@telegram.ts/types";
+import { formatEntity, formatList } from "./format";
+import {
+  combine,
+  type CodeLanguage,
+  type DateTimeFormat,
+  toUnixTime,
+} from "./utils";
 
 /**
  * HTML formatting functions for Telegram messages
@@ -6,172 +13,150 @@ import { escapeHTML } from "./utils";
  */
 
 /**
- * Format text as bold
- * @param text - Text to format
- * @returns Formatted text
+ * Bold text
  * @example
  * bold("Hello") // "<b>Hello</b>"
  */
 function bold(text: string): string {
-  return `<b>${escapeHTML(text)}</b>`;
+  return formatEntity("HTML", text, { type: "bold" });
 }
 
 /**
- * Format text as italic
- * @param text - Text to format
- * @returns Formatted text
+ * Italic text
  * @example
  * italic("Hello") // "<i>Hello</i>"
  */
 function italic(text: string): string {
-  return `<i>${escapeHTML(text)}</i>`;
+  return formatEntity("HTML", text, { type: "italic" });
 }
 
 /**
- * Format text as underline
- * @param text - Text to format
- * @returns Formatted text
+ * Underlined text
  * @example
  * underline("Hello") // "<u>Hello</u>"
  */
 function underline(text: string): string {
-  return `<u>${escapeHTML(text)}</u>`;
+  return formatEntity("HTML", text, { type: "underline" });
 }
 
 /**
- * Format text as strikethrough
- * @param text - Text to format
- * @returns Formatted text
+ * Strikethrough text
  * @example
  * strikethrough("Hello") // "<s>Hello</s>"
  */
 function strikethrough(text: string): string {
-  return `<s>${escapeHTML(text)}</s>`;
+  return formatEntity("HTML", text, { type: "strikethrough" });
 }
 
 /**
- * Format text as spoiler
- * @param text - Text to format
- * @returns Formatted text
+ * Spoiler
  * @example
- * spoiler("Secret") // "<span class=\"tg-spoiler\">Secret</span>"
+ * spoiler("Secret") // "<tg-spoiler>Secret</tg-spoiler>"
  */
 function spoiler(text: string): string {
-  return `<span class="tg-spoiler">${escapeHTML(text)}</span>`;
+  return formatEntity("HTML", text, { type: "spoiler" });
 }
 
 /**
- * Format text as blockquote
- * @param text - Text to format
- * @returns Formatted text
+ * Block quotation
  * @example
  * blockquote("Quote") // "<blockquote>Quote</blockquote>"
  */
 function blockquote(text: string): string {
-  return `<blockquote>${escapeHTML(text)}</blockquote>`;
+  return formatEntity("HTML", text, { type: "blockquote" });
 }
 
 /**
- * Format text as expandable blockquote
- * @param text - Text to format
- * @returns Formatted text
+ * Block quotation collapsed by default
  * @example
- * expandableBlockquote("Long quote") // "<blockquote expandable>Long quote</blockquote>"
+ * expandableBlockquote("Quote") // "<blockquote expandable>Quote</blockquote>"
  */
 function expandableBlockquote(text: string): string {
-  return `<blockquote expandable>${escapeHTML(text)}</blockquote>`;
+  return formatEntity("HTML", text, { type: "expandable_blockquote" });
 }
 
 /**
- * Create inline URL
- * @param text - Link text
- * @param url - URL
- * @returns Formatted link
+ * Link
  * @example
  * inlineURL("Google", "https://google.com") // "<a href=\"https://google.com\">Google</a>"
  */
 function inlineURL(text: string, url: string): string {
-  return `<a href="${escapeHTML(url)}">${escapeHTML(text)}</a>`;
+  return formatEntity("HTML", text, { type: "text_link", url });
 }
 
 /**
- * Create inline mention
- * @param text - Mention text
- * @param userId - User ID
- * @returns Formatted mention
+ * Mention of a user by ID
  * @example
  * inlineMention("John", 123456789) // "<a href=\"tg://user?id=123456789\">John</a>"
  */
 function inlineMention(text: string, userId: number): string {
-  return `<a href="tg://user?id=${userId}">${escapeHTML(text)}</a>`;
+  return formatEntity("HTML", text, {
+    type: "text_link",
+    url: `tg://user?id=${userId}`,
+  });
 }
 
 /**
- * Create inline code
- * @param text - Code text
- * @returns Formatted code
+ * Inline code
  * @example
  * inlineCode("const x = 1") // "<code>const x = 1</code>"
  */
 function inlineCode(text: string): string {
-  return `<code>${escapeHTML(text)}</code>`;
+  return formatEntity("HTML", text, { type: "code" });
 }
 
 /**
- * Create code block
- * @param text - Code text
- * @param language - Programming language for syntax highlighting
- * @returns Formatted code block
+ * Code block with optional syntax highlighting
  * @example
- * codeBlock("const x = 1", "javascript") // "<pre><code class=\"language-javascript\">const x = 1</code></pre>"
+ * codeBlock("const x = 1", "js") // "<pre><code class=\"language-js\">const x = 1</code></pre>"
  */
-function codeBlock(text: string, language?: string): string {
-  if (language) {
-    return `<pre><code class="language-${escapeHTML(language)}">${escapeHTML(text)}</code></pre>`;
-  }
-  return `<pre>${escapeHTML(text)}</pre>`;
+function codeBlock(text: string, language?: CodeLanguage): string {
+  return formatEntity(
+    "HTML",
+    text,
+    language
+      ? { type: "pre", language: language as LanguageCode }
+      : { type: "pre" },
+  );
 }
 
 /**
- * Create inline emoji
- * @param emoji - Emoji character
- * @param emojiId - Custom emoji ID
- * @returns Formatted emoji
+ * Custom emoji; `emoji` is shown where custom emoji are not supported
  * @example
  * inlineEmoji("👍", "5368324170671202286") // "<tg-emoji emoji-id=\"5368324170671202286\">👍</tg-emoji>"
  */
 function inlineEmoji(emoji: string, emojiId: string): string {
-  return `<tg-emoji emoji-id="${emojiId}">${emoji}</tg-emoji>`;
+  return formatEntity("HTML", emoji, {
+    type: "custom_emoji",
+    custom_emoji_id: emojiId,
+  });
 }
 
 /**
- * Combine multiple formatted strings
- * @param parts - Array of formatted strings
- * @param separator - Separator between parts
- * @returns Combined string
+ * Date and time shown in the user's time zone; `text` is the fallback, `format` e.g. `"wDT"` or `"r"` (relative)
+ * @see https://core.telegram.org/bots/api#date-time-entity-formatting
  * @example
- * combine([bold("Hello"), italic("World")], " ") // "<b>Hello</b> <i>World</i>"
+ * dateTime("22:45 tomorrow", 1647531900, "wDT") // "<tg-time unix=\"1647531900\" format=\"wDT\">22:45 tomorrow</tg-time>"
  */
-function combine(parts: string[], separator: string = ""): string {
-  return parts.join(separator);
+function dateTime(
+  text: string,
+  time: number | Date,
+  format: DateTimeFormat = "",
+): string {
+  return formatEntity("HTML", text, {
+    type: "date_time",
+    unix_time: toUnixTime(time),
+    date_time_format: format,
+  });
 }
 
 /**
- * Create a list with formatting
- * @param items - Array of items
- * @param ordered - Whether the list is ordered
- * @returns Formatted list
+ * Bulleted or numbered list of already formatted items
  * @example
- * list(["Item 1", "Item 2"]) // "• Item 1\n• Item 2"
  * list(["Item 1", "Item 2"], true) // "1. Item 1\n2. Item 2"
  */
 function list(items: string[], ordered: boolean = false): string {
-  return items
-    .map((item, index) => {
-      const prefix = ordered ? `${index + 1}. ` : "• ";
-      return `${prefix}${item}`;
-    })
-    .join("\n");
+  return formatList("HTML", items, ordered);
 }
 
 export {
@@ -187,6 +172,7 @@ export {
   inlineCode,
   codeBlock,
   inlineEmoji,
+  dateTime,
   combine,
   list,
 };

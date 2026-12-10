@@ -1,6 +1,6 @@
 {
   "name": "@telegram.ts/formatters",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "Powerful text formatting library for Telegram Bot API with HTML and MarkdownV2 support",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -17,12 +17,21 @@
     }
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "clear": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clear && tsc",
+    "prettier": "prettier --write src/ test/",
+    "prettier:check": "prettier --check src/ test/",
+    "test": "npm run build && node --test",
+    "prepublishOnly": "npm run prettier:check && npm test"
+  },
+  "engines": {
+    "node": ">=14"
   },
   "files": [
     "./dist",
     "package.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "keywords": [
@@ -36,11 +45,20 @@
     "telegramsjs",
     "bot"
   ],
-  "homepage": "https://telegramsjs.vercel.app/",
   "author": "Sempai<zadmanthegreat@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/telegramsjs/formatters.git"
+  },
+  "bugs": {
+    "url": "https://github.com/telegramsjs/formatters/issues"
+  },
+  "homepage": "https://telegramsjs.dev/packages/formatters/",
+  "license": "MIT",
   "devDependencies": {
-    "@telegram.ts/types": "^1.24.0",
-    "@types/node": "^25.0.2",
+    "@telegram.ts/types": "^1.34.0",
+    "@types/node": "^18.19.130",
+    "prettier": "^3.6.2",
     "typescript": "^5.9.3"
   },
   "dependencies": {

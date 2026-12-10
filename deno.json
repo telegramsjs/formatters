@@ -1,0 +1,29 @@
+{
+  "name": "@telegramts/formatters",
+  "version": "3.0.0",
+  "license": "MIT",
+  "exports": "./src/index.ts",
+  "imports": {
+    "@telegram.ts/types": "npm:@telegram.ts/types@^1.34.0"
+  },
+  "compilerOptions": {
+    "lib": [
+      "esnext",
+      "deno.window"
+    ]
+  },
+  "unstable": [
+    "sloppy-imports"
+  ],
+  "publish": {
+    "include": [
+      "src/**/*.ts",
+      "README.md",
+      "CHANGELOG.md",
+      "LICENSE"
+    ],
+    "exclude": [
+      "src/index.mts"
+    ]
+  }
+}
